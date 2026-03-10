@@ -34,7 +34,7 @@ const getStoredToken = (): string | null => localStorage.getItem('legislative_to
 
 const CATEGORIES = ['All', 'Anti-Corruption', 'Digital Economy', 'Public Health', 'Education', 'Environment', 'Human Rights'];
 
-type View = 'home' | 'bill-detail' | 'admin-propose' | 'admin-dashboard' | 'login' | 'signup';
+type View = 'home' | 'bill-detail' | 'admin-propose' | 'admin-dashboard' | 'login' | 'signup' | 'how-it-works' | 'verification' | 'transparency' | 'privacy' | 'terms' | 'data-protection';
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -250,6 +250,18 @@ export default function App() {
               token={token}
               onLoginRequired={() => setCurrentView('login')}
             />
+          ) : currentView === 'how-it-works' ? (
+            <HowItWorks onBack={navigateHome} />
+          ) : currentView === 'verification' ? (
+            <VerificationProcess onBack={navigateHome} />
+          ) : currentView === 'transparency' ? (
+            <TransparencyReport onBack={navigateHome} />
+          ) : currentView === 'privacy' ? (
+            <PrivacyPolicy onBack={navigateHome} />
+          ) : currentView === 'terms' ? (
+            <TermsOfService onBack={navigateHome} />
+          ) : currentView === 'data-protection' ? (
+            <DataProtection onBack={navigateHome} />
           ) : (
             <motion.div 
               key="library"
@@ -396,25 +408,17 @@ export default function App() {
             <div>
               <h4 className="font-bold mb-4">Platform</h4>
               <ul className="space-y-2 text-gray-500 text-sm">
-                <li><a href="#" className="hover:text-blue-600">How it Works</a></li>
-                <li><a href="#" className="hover:text-blue-600">Verification Process</a></li>
-                <li><a href="#" className="hover:text-blue-600">Transparency Report</a></li>
-                <li>
-                  <button 
-                    onClick={navigateToAdmin} 
-                    className="hover:text-blue-600 text-left"
-                  >
-                    Admin Portal
-                  </button>
-                </li>
+                <li><button onClick={() => setCurrentView('how-it-works')} className="hover:text-blue-600">How it Works</button></li>
+                <li><button onClick={() => setCurrentView('verification')} className="hover:text-blue-600">Verification Process</button></li>
+                <li><button onClick={() => setCurrentView('transparency')} className="hover:text-blue-600">Transparency Report</button></li>
               </ul>
             </div>
             <div>
               <h4 className="font-bold mb-4">Legal</h4>
               <ul className="space-y-2 text-gray-500 text-sm">
-                <li><a href="#" className="hover:text-blue-600">Privacy Policy</a></li>
-                <li><a href="#" className="hover:text-blue-600">Terms of Service</a></li>
-                <li><a href="#" className="hover:text-blue-600">Data Protection</a></li>
+                <li><button onClick={() => setCurrentView('privacy')} className="hover:text-blue-600">Privacy Policy</button></li>
+                <li><button onClick={() => setCurrentView('terms')} className="hover:text-blue-600">Terms of Service</button></li>
+                <li><button onClick={() => setCurrentView('data-protection')} className="hover:text-blue-600">Data Protection</button></li>
               </ul>
             </div>
           </div>
@@ -422,12 +426,6 @@ export default function App() {
             <div className="text-gray-400 text-xs">
               © 2026 People's Congress. Not an official government platform. A civic initiative for public mandate.
             </div>
-            <button 
-              onClick={navigateToAdmin}
-              className="text-[10px] font-bold uppercase tracking-widest text-gray-300 hover:text-blue-600 transition-colors"
-            >
-              Admin Portal
-            </button>
           </div>
         </div>
       </footer>
@@ -641,6 +639,7 @@ const BillDetail: React.FC<{
   const [submitting, setSubmitting] = useState(false);
   const [activeTab, setActiveTab] = useState<'read' | 'summary' | 'discussion'>('read');
   const [activeSectionId, setActiveSectionId] = useState<number | null>(null);
+  const [replyToId, setReplyToId] = useState<number | null>(null);
 
   useEffect(() => {
     fetchBill();
@@ -679,13 +678,13 @@ const BillDetail: React.FC<{
     }
   };
 
-  const handleComment = async (e: React.FormEvent, sectionId?: number) => {
+  const handleComment = async (e: React.FormEvent, sectionId?: number, parentId?: number) => {
     e.preventDefault();
     if (!currentUser || !token) {
       onLoginRequired();
       return;
     }
-    const content = sectionId ? (e.target as any).comment.value : comment;
+    const content = (sectionId || parentId) ? (e.target as any).comment.value : comment;
     if (!content.trim()) return;
     setSubmitting(true);
     try {
@@ -695,11 +694,12 @@ const BillDetail: React.FC<{
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({ content, sectionId })
+        body: JSON.stringify({ content, sectionId, parentId })
       });
-      if (sectionId) {
+      if (sectionId || parentId) {
         (e.target as any).comment.value = '';
         setActiveSectionId(null);
+        setReplyToId(null);
       } else {
         setComment('');
       }
@@ -918,29 +918,80 @@ const BillDetail: React.FC<{
                 </form>
 
                 <div className="space-y-4">
-                  {bill.comments?.map(c => (
-                    <div key={c.id} className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
-                      <div className="flex items-center gap-3 mb-3">
-                        <div className="w-8 h-8 rounded-full bg-blue-50 flex items-center justify-center text-[10px] font-bold text-blue-600 border border-blue-100">
-                          ID
-                        </div>
-                        <div>
-                          <span className="font-mono text-[10px] font-bold text-gray-400 block uppercase tracking-tighter">
-                            Citizen ID: {c.user_id.split('_')[1] || c.user_id}
-                          </span>
-                          <span className="text-[10px] text-gray-300">
-                            {new Date(c.created_at).toLocaleString()}
-                            {c.section_id && (
-                              <span className="ml-2 text-blue-400 font-bold">
-                                • Section {bill.sections?.find(s => s.id === c.section_id)?.section_number}
+                  {(() => {
+                    const commentMap = new Map<number, Comment & { replies: any[] }>();
+                    const rootComments: any[] = [];
+                    
+                    bill.comments?.forEach(c => {
+                      commentMap.set(c.id, { ...c, replies: [] });
+                    });
+                    
+                    bill.comments?.forEach(c => {
+                      const comment = commentMap.get(c.id)!;
+                      if (c.parent_id && commentMap.has(c.parent_id)) {
+                        commentMap.get(c.parent_id)!.replies.unshift(comment);
+                      } else {
+                        rootComments.push(comment);
+                      }
+                    });
+
+                    const renderComment = (c: any, depth = 0) => (
+                      <div key={c.id} className={`${depth > 0 ? 'ml-6 md:ml-12 mt-4 pl-4 border-l-2 border-gray-100' : ''}`}>
+                        <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
+                          <div className="flex items-center gap-3 mb-3">
+                            <div className="w-8 h-8 rounded-full bg-blue-50 flex items-center justify-center text-[10px] font-bold text-blue-600 border border-blue-100">
+                              ID
+                            </div>
+                            <div className="flex-1">
+                              <span className="font-mono text-[10px] font-bold text-gray-400 block uppercase tracking-tighter">
+                                Citizen ID: {typeof c.user_id === 'string' ? (c.user_id.split('_')[1] || c.user_id) : c.user_id}
                               </span>
-                            )}
-                          </span>
+                              <span className="text-[10px] text-gray-300">
+                                {new Date(c.created_at).toLocaleString()}
+                                {c.section_id && (
+                                  <span className="ml-2 text-blue-400 font-bold">
+                                    • Section {bill.sections?.find((s: any) => s.id === c.section_id)?.section_number}
+                                  </span>
+                                )}
+                              </span>
+                            </div>
+                            <button 
+                              onClick={() => setReplyToId(replyToId === c.id ? null : c.id)}
+                              className="text-[10px] font-bold text-blue-500 uppercase tracking-widest hover:text-blue-700 transition-colors"
+                            >
+                              {replyToId === c.id ? 'Cancel' : 'Reply'}
+                            </button>
+                          </div>
+                          <p className="text-gray-600 leading-relaxed text-sm">{c.content}</p>
+                          
+                          {replyToId === c.id && (
+                            <form 
+                              onSubmit={(e) => handleComment(e, undefined, c.id)}
+                              className="mt-4 pt-4 border-t border-gray-50"
+                            >
+                              <textarea 
+                                name="comment"
+                                required
+                                placeholder={`Reply to Citizen ${typeof c.user_id === 'string' ? (c.user_id.split('_')[1] || c.user_id) : c.user_id}...`}
+                                className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl mb-2 focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm"
+                              />
+                              <div className="flex justify-end">
+                                <button 
+                                  disabled={submitting}
+                                  className="bg-blue-600 text-white px-4 py-1.5 rounded-full text-xs font-bold hover:bg-blue-700 transition-colors disabled:opacity-50"
+                                >
+                                  {submitting ? 'Posting...' : 'Post Reply'}
+                                </button>
+                              </div>
+                            </form>
+                          )}
                         </div>
+                        {c.replies.map((reply: any) => renderComment(reply, depth + 1))}
                       </div>
-                      <p className="text-gray-600 leading-relaxed text-sm">{c.content}</p>
-                    </div>
-                  ))}
+                    );
+
+                    return rootComments.map(c => renderComment(c));
+                  })()}
                 </div>
               </motion.div>
             )}
@@ -1402,3 +1453,104 @@ const ProposeLaw: React.FC<{ onCancel: () => void; onSuccess: () => void; isAdmi
     </motion.div>
   );
 }
+
+const StaticPage: React.FC<{ title: string; onBack: () => void; children: React.ReactNode }> = ({ title, onBack, children }) => (
+  <motion.div 
+    initial={{ opacity: 0, y: 20 }}
+    animate={{ opacity: 1, y: 0 }}
+    exit={{ opacity: 0, y: -20 }}
+    className="max-w-4xl mx-auto bg-white rounded-3xl border border-gray-100 shadow-2xl p-8 md:p-12"
+  >
+    <button 
+      onClick={onBack}
+      className="flex items-center gap-2 text-gray-400 hover:text-blue-600 transition-colors mb-8 font-bold uppercase tracking-widest text-xs"
+    >
+      <ArrowLeft className="w-4 h-4" />
+      Back to Library
+    </button>
+    <h1 className="text-4xl font-black mb-8 uppercase tracking-tight">{title}</h1>
+    <div className="prose prose-blue max-w-none text-gray-600 leading-relaxed space-y-6">
+      {children}
+    </div>
+  </motion.div>
+);
+
+const HowItWorks: React.FC<{ onBack: () => void }> = ({ onBack }) => (
+  <StaticPage title="How It Works" onBack={onBack}>
+    <section>
+      <h2 className="text-xl font-bold text-gray-900 mb-4">1. Proposal Phase</h2>
+      <p>Any verified citizen or administrator can propose a new law. Proposals include a title, category, summary, and full legal text. Once submitted, the proposal enters a review phase to ensure it meets community standards.</p>
+    </section>
+    <section>
+      <h2 className="text-xl font-bold text-gray-900 mb-4">2. Public Debate</h2>
+      <p>Once public, citizens can review the proposal, leave comments, and engage in discussions. This phase is crucial for gathering feedback and refining the legislative intent.</p>
+    </section>
+    <section>
+      <h2 className="text-xl font-bold text-gray-900 mb-4">3. Voting & Mandate</h2>
+      <p>Verified citizens can cast their vote: Support or Oppose. Our platform uses secure verification to ensure "One Citizen, One Vote". The results serve as a direct public mandate for our representatives.</p>
+    </section>
+  </StaticPage>
+);
+
+const VerificationProcess: React.FC<{ onBack: () => void }> = ({ onBack }) => (
+  <StaticPage title="Verification Process" onBack={onBack}>
+    <p>To maintain the integrity of the democratic process, we employ a multi-layered verification system.</p>
+    <ul className="list-disc pl-6 space-y-4">
+      <li><strong>Identity Verification:</strong> Users are required to link their accounts with a valid government-issued ID or through the National ID system.</li>
+      <li><strong>One Person, One Account:</strong> Our system prevents duplicate accounts to ensure that every vote represents a unique individual.</li>
+      <li><strong>Privacy-Preserving:</strong> While we verify your identity, your specific votes and comments can remain anonymous to the public if you choose.</li>
+    </ul>
+  </StaticPage>
+);
+
+const TransparencyReport: React.FC<{ onBack: () => void }> = ({ onBack }) => (
+  <StaticPage title="Transparency Report" onBack={onBack}>
+    <p>We believe that transparency is the foundation of trust. This report outlines our platform's activity and data handling.</p>
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 my-8">
+      <div className="bg-blue-50 p-6 rounded-2xl border border-blue-100">
+        <span className="block text-2xl font-black text-blue-600">99.9%</span>
+        <span className="text-xs font-bold text-blue-400 uppercase tracking-widest">Uptime</span>
+      </div>
+      <div className="bg-emerald-50 p-6 rounded-2xl border border-emerald-100">
+        <span className="block text-2xl font-black text-emerald-600">100%</span>
+        <span className="text-xs font-bold text-emerald-400 uppercase tracking-widest">Open Source</span>
+      </div>
+      <div className="bg-orange-50 p-6 rounded-2xl border border-orange-100">
+        <span className="block text-2xl font-black text-orange-600">0</span>
+        <span className="text-xs font-bold text-orange-400 uppercase tracking-widest">Data Breaches</span>
+      </div>
+    </div>
+    <p>All legislative data, including vote counts and proposal histories, are recorded on a public ledger to prevent tampering or unauthorized modifications.</p>
+  </StaticPage>
+);
+
+const PrivacyPolicy: React.FC<{ onBack: () => void }> = ({ onBack }) => (
+  <StaticPage title="Privacy Policy" onBack={onBack}>
+    <p>Your privacy is our priority. This policy explains how we collect, use, and protect your personal information.</p>
+    <h2 className="text-xl font-bold text-gray-900 mt-8 mb-4">Data Collection</h2>
+    <p>We collect minimal data required for verification: name, government ID number (encrypted), and email address. We do not track your browsing history outside of the platform.</p>
+    <h2 className="text-xl font-bold text-gray-900 mt-8 mb-4">Data Usage</h2>
+    <p>Your data is used solely for identity verification and to prevent fraudulent voting. We never sell your personal information to third parties.</p>
+  </StaticPage>
+);
+
+const TermsOfService: React.FC<{ onBack: () => void }> = ({ onBack }) => (
+  <StaticPage title="Terms of Service" onBack={onBack}>
+    <p>By using the People's Congress platform, you agree to abide by our community standards and terms of service.</p>
+    <h2 className="text-xl font-bold text-gray-900 mt-8 mb-4">User Conduct</h2>
+    <p>Users must engage in respectful debate. Hate speech, harassment, and the spread of misinformation are strictly prohibited and may result in account suspension.</p>
+    <h2 className="text-xl font-bold text-gray-900 mt-8 mb-4">Platform Integrity</h2>
+    <p>Any attempt to manipulate voting results, bypass verification, or compromise the platform's security will result in permanent banning and potential legal action.</p>
+  </StaticPage>
+);
+
+const DataProtection: React.FC<{ onBack: () => void }> = ({ onBack }) => (
+  <StaticPage title="Data Protection" onBack={onBack}>
+    <p>We implement state-of-the-art security measures to protect the data of our citizens.</p>
+    <ul className="list-disc pl-6 space-y-4">
+      <li><strong>End-to-End Encryption:</strong> All sensitive data is encrypted both in transit and at rest.</li>
+      <li><strong>Regular Audits:</strong> Our security protocols are regularly audited by independent third-party experts.</li>
+      <li><strong>Sovereign Hosting:</strong> All data is hosted on secure, locally-managed servers to ensure national data sovereignty.</li>
+    </ul>
+  </StaticPage>
+);

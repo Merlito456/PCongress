@@ -71,6 +71,7 @@ async function initDb() {
         id SERIAL PRIMARY KEY,
         bill_id INTEGER NOT NULL REFERENCES bills(id),
         section_id INTEGER REFERENCES bill_sections(id),
+        parent_id INTEGER REFERENCES comments(id),
         user_id INTEGER NOT NULL REFERENCES users(id),
         username TEXT NOT NULL,
         content TEXT NOT NULL,
@@ -252,7 +253,7 @@ async function startServer() {
     const token = req.headers.authorization?.split(' ')[1];
     if (!token) return res.status(401).json({ error: "Unauthorized" });
 
-    const { content, sectionId } = req.body;
+    const { content, sectionId, parentId } = req.body;
     const billId = req.params.id;
 
     try {
@@ -261,8 +262,8 @@ async function startServer() {
       const user = userResult.rows[0];
       if (!user) return res.status(404).json({ error: "User not found" });
 
-      await pool.query("INSERT INTO comments (bill_id, section_id, user_id, username, content) VALUES ($1, $2, $3, $4, $5)", [billId, sectionId || null, decoded.id, user.username, content]);
-      broadcast({ type: 'COMMENT_ADDED', billId, sectionId });
+      await pool.query("INSERT INTO comments (bill_id, section_id, parent_id, user_id, username, content) VALUES ($1, $2, $3, $4, $5, $6)", [billId, sectionId || null, parentId || null, decoded.id, user.username, content]);
+      broadcast({ type: 'COMMENT_ADDED', billId, sectionId, parentId });
       res.json({ success: true });
     } catch (err) {
       console.error(err);

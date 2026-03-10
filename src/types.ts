@@ -30,6 +30,7 @@ export interface Comment {
   id: number;
   bill_id: number;
   section_id?: number;
+  parent_id?: number;
   user_id: string;
   username: string;
   content: string;
