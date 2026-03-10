@@ -45,6 +45,7 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [billUpdateVersion, setBillUpdateVersion] = useState(0);
 
   const handleAuthSuccess = (userData: User, userToken: string) => {
@@ -178,6 +179,14 @@ export default function App() {
               </nav>
 
               <div className="flex items-center gap-4">
+                {/* Mobile Menu Toggle */}
+                <button 
+                  onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                  className="md:hidden p-2 text-gray-500 hover:text-blue-600 transition-colors"
+                >
+                  {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+                </button>
+
                 {user ? (
                   <>
                     {user.role === 'admin' && (
@@ -214,6 +223,61 @@ export default function App() {
           </div>
         </div>
       </nav>
+
+      {/* Mobile Menu Overlay */}
+      <AnimatePresence>
+        {isMobileMenuOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            className="md:hidden fixed inset-x-0 top-16 bg-white border-b border-gray-200 z-40 shadow-xl p-6 space-y-6"
+          >
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <input 
+                type="text" 
+                placeholder="Search laws, petitions..." 
+                className="w-full pl-10 pr-4 py-3 bg-gray-100 border-none rounded-2xl text-sm focus:ring-2 focus:ring-blue-500 transition-all"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
+            
+            <nav className="flex flex-col gap-4">
+              <button 
+                onClick={() => { navigateHome(); setIsMobileMenuOpen(false); }}
+                className={`text-left text-lg font-bold uppercase tracking-widest ${currentView === 'home' ? 'text-blue-600' : 'text-gray-400'}`}
+              >
+                Legislative Archive
+              </button>
+              <button 
+                onClick={() => { navigateToAdmin(); setIsMobileMenuOpen(false); }}
+                className={`text-left text-lg font-bold uppercase tracking-widest ${currentView === 'admin-dashboard' || currentView === 'admin-propose' ? 'text-blue-600' : 'text-gray-400'}`}
+              >
+                Admin Panel
+              </button>
+            </nav>
+
+            {user && (
+              <div className="pt-6 border-t border-gray-100 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden border border-gray-300">
+                    <Users className="w-5 h-5 text-gray-500" />
+                  </div>
+                  <div>
+                    <span className="text-sm font-bold block">{user.username}</span>
+                    <span className="text-[10px] text-gray-400 uppercase tracking-widest">{user.role}</span>
+                  </div>
+                </div>
+                <button onClick={() => { handleLogout(); setIsMobileMenuOpen(false); }} className="text-sm text-red-500 font-bold uppercase tracking-widest">
+                  Logout
+                </button>
+              </div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <AnimatePresence mode="wait">
@@ -271,26 +335,26 @@ export default function App() {
               className="space-y-12"
             >
               {/* Hero Section */}
-              <section className="bg-gradient-to-br from-blue-700 to-blue-900 rounded-3xl p-8 md:p-12 text-white relative overflow-hidden shadow-2xl">
+              <section className="bg-gradient-to-br from-blue-700 to-blue-900 rounded-3xl p-6 sm:p-8 md:p-12 text-white relative overflow-hidden shadow-2xl">
                 <div className="relative z-10 max-w-3xl">
-                  <h1 className="text-4xl sm:text-6xl font-black mb-6 leading-tight uppercase tracking-tight">
+                  <h1 className="text-3xl sm:text-5xl md:text-6xl font-black mb-4 sm:mb-6 leading-tight uppercase tracking-tight">
                     The People's Legislative Library
                   </h1>
-                  <p className="text-blue-100 text-xl mb-10 leading-relaxed max-w-2xl">
+                  <p className="text-blue-100 text-base sm:text-lg md:text-xl mb-8 sm:mb-10 leading-relaxed max-w-2xl">
                     A digital mandate platform for the Filipino people. 
                     Review, debate, and vote on legislation that shapes our nation's future.
                   </p>
-                  <div className="flex flex-wrap gap-6">
-                    <div className="bg-white/10 backdrop-blur-md px-6 py-4 rounded-2xl border border-white/20">
-                      <span className="block text-3xl font-black">1.2M+</span>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+                    <div className="bg-white/10 backdrop-blur-md px-4 py-3 sm:px-6 sm:py-4 rounded-2xl border border-white/20">
+                      <span className="block text-2xl sm:text-3xl font-black">1.2M+</span>
                       <span className="text-[10px] text-blue-200 uppercase tracking-[0.2em] font-bold">Verified Citizens</span>
                     </div>
-                    <div className="bg-white/10 backdrop-blur-md px-6 py-4 rounded-2xl border border-white/20">
-                      <span className="block text-3xl font-black">45</span>
+                    <div className="bg-white/10 backdrop-blur-md px-4 py-3 sm:px-6 sm:py-4 rounded-2xl border border-white/20">
+                      <span className="block text-2xl sm:text-3xl font-black">45</span>
                       <span className="text-[10px] text-blue-200 uppercase tracking-[0.2em] font-bold">Active Petitions</span>
                     </div>
-                    <div className="bg-white/10 backdrop-blur-md px-6 py-4 rounded-2xl border border-white/20">
-                      <span className="block text-3xl font-black">12</span>
+                    <div className="bg-white/10 backdrop-blur-md px-4 py-3 sm:px-6 sm:py-4 rounded-2xl border border-white/20">
+                      <span className="block text-2xl sm:text-3xl font-black">12</span>
                       <span className="text-[10px] text-blue-200 uppercase tracking-[0.2em] font-bold">Laws Influenced</span>
                     </div>
                   </div>
@@ -733,24 +797,26 @@ const BillDetail: React.FC<{
           Back to Library
         </button>
 
-        <div className="flex bg-white rounded-full p-1 border border-gray-200 shadow-sm">
-          {(['read', 'summary', 'discussion'] as const).map(tab => (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              className={`px-6 py-2 rounded-full text-sm font-bold transition-all ${
-                activeTab === tab ? 'bg-blue-600 text-white shadow-md' : 'text-gray-500 hover:text-gray-700'
-              }`}
-            >
-              {tab.charAt(0).toUpperCase() + tab.slice(1)}
-            </button>
-          ))}
+        <div className="flex bg-white rounded-full p-1 border border-gray-200 shadow-sm overflow-x-auto no-scrollbar max-w-full">
+          <div className="flex min-w-max">
+            {(['read', 'summary', 'discussion'] as const).map(tab => (
+              <button
+                key={tab}
+                onClick={() => setActiveTab(tab)}
+                className={`px-6 py-2 rounded-full text-sm font-bold transition-all whitespace-nowrap ${
+                  activeTab === tab ? 'bg-blue-600 text-white shadow-md' : 'text-gray-400 hover:text-gray-600'
+                }`}
+              >
+                {tab.charAt(0).toUpperCase() + tab.slice(1)}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
         {/* Left Column: Document Viewer */}
-        <div className="lg:col-span-3">
+        <div className="lg:col-span-3 order-2 lg:order-1">
           <AnimatePresence mode="wait">
             {activeTab === 'read' && (
               <motion.div
@@ -758,7 +824,7 @@ const BillDetail: React.FC<{
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
-                className="bg-[#FCFBF7] shadow-[0_10px_40px_rgba(0,0,0,0.1),0_0_0_1px_rgba(0,0,0,0.05)] rounded-sm min-h-[800px] p-12 md:p-20 relative border-t-[12px] border-blue-900"
+                className="bg-[#FCFBF7] shadow-[0_10px_40px_rgba(0,0,0,0.1),0_0_0_1px_rgba(0,0,0,0.05)] rounded-sm min-h-[800px] p-6 sm:p-12 md:p-20 relative border-t-[12px] border-blue-900"
               >
                 {/* Paper Texture Overlay */}
                 <div className="absolute inset-0 opacity-[0.03] pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/paper-fibers.png')]" />
@@ -999,8 +1065,8 @@ const BillDetail: React.FC<{
         </div>
 
         {/* Right Column: Voting & Stats */}
-        <div className="lg:col-span-1 space-y-6">
-          <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm sticky top-24">
+        <div className="lg:col-span-1 space-y-6 order-1 lg:order-2">
+          <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm lg:sticky lg:top-24">
             <h3 className="font-bold mb-4 flex items-center gap-2">
               <Vote className="w-4 h-4 text-blue-600" />
               Public Mandate
@@ -1173,7 +1239,7 @@ const Login: React.FC<{ onAuthSuccess: (user: User, token: string) => void; onSw
   };
 
   return (
-    <div className="max-w-md mx-auto mt-20 p-8 bg-white rounded-3xl shadow-xl border border-gray-100">
+    <div className="max-w-md mx-auto mt-10 sm:mt-20 p-6 sm:p-8 bg-white rounded-3xl shadow-xl border border-gray-100">
       <h2 className="text-3xl font-black text-gray-900 mb-6 text-center">Login</h2>
       {error && <div className="mb-4 p-4 bg-red-50 text-red-600 rounded-xl text-sm font-bold">{error}</div>}
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -1242,7 +1308,7 @@ const Signup: React.FC<{ onAuthSuccess: (user: User, token: string) => void; onS
   };
 
   return (
-    <div className="max-w-md mx-auto mt-20 p-8 bg-white rounded-3xl shadow-xl border border-gray-100">
+    <div className="max-w-md mx-auto mt-10 sm:mt-20 p-6 sm:p-8 bg-white rounded-3xl shadow-xl border border-gray-100">
       <h2 className="text-3xl font-black text-gray-900 mb-6 text-center">Sign Up</h2>
       {error && <div className="mb-4 p-4 bg-red-50 text-red-600 rounded-xl text-sm font-bold">{error}</div>}
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -1368,7 +1434,7 @@ const ProposeLaw: React.FC<{ onCancel: () => void; onSuccess: () => void; isAdmi
     <motion.div 
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
-      className="max-w-2xl mx-auto bg-white rounded-3xl border border-gray-100 shadow-2xl p-8"
+      className="max-w-2xl mx-auto bg-white rounded-3xl border border-gray-100 shadow-2xl p-6 sm:p-8"
     >
       <h2 className="text-3xl font-black mb-2">Propose a New Law</h2>
       <p className="text-gray-500 mb-8">
